@@ -175,51 +175,43 @@ function BrandIcon({
   );
 }
 
-function ActionButton({
-  active = false,
-  className,
+const shareButtonClass =
+  'h-9 rounded-xl text-muted-foreground hover:bg-foreground/[0.07] hover:text-foreground dark:hover:bg-foreground/[0.09]';
+
+function ShareAction({
   icon,
-  iconOnly = false,
+  iconOnly,
   label,
-  onClick,
+  onSelect,
 }: {
-  active?: boolean;
-  className?: string;
   icon: ReactNode;
-  iconOnly?: boolean;
+  iconOnly: boolean;
   label: string;
-  onClick: () => void;
+  onSelect: () => void;
 }) {
   const button = (
     <Button
-      aria-label={label}
-      className={cn(
-        'rounded-full text-muted-foreground shadow-none',
-        className,
-        active && 'border-border/90 bg-muted text-foreground',
-      )}
-      onClick={onClick}
-      title={label}
+      aria-label={iconOnly ? label : undefined}
+      className={cn(shareButtonClass, iconOnly ? 'size-9' : 'gap-1.5 px-2.5')}
+      onClick={onSelect}
+      size={iconOnly ? 'icon' : 'sm'}
       type="button"
-      variant="outline"
-      size={iconOnly ? 'icon-sm' : 'sm'}
+      variant="ghost"
     >
       {icon}
       {!iconOnly && label}
     </Button>
   );
 
-  if (!iconOnly) {
-    return button;
-  }
-
-  return (
+  return iconOnly ? (
     <Tooltip>
       <TooltipTrigger asChild>{button}</TooltipTrigger>
       <TooltipContent side="top" sideOffset={8}>
         {label}
       </TooltipContent>
     </Tooltip>
+  ) : (
+    button
   );
 }
 
@@ -321,7 +313,36 @@ export function ShareBar({
   }, [title, url]);
 
   const isSidebar = variant === 'sidebar';
-  const actionButtonClassName = isSidebar ? 'shrink-0' : undefined;
+  const shareActions = [
+    {
+      label: '微信',
+      icon: <BrandIcon icon={siWechat} />,
+      iconOnly: isSidebar,
+      onSelect: () => setShowQr(true),
+    },
+    {
+      label: '微博',
+      icon: <BrandIcon icon={siSinaweibo} />,
+      iconOnly: isSidebar,
+      onSelect: shareWeibo,
+    },
+  ];
+
+  if (isSidebar) {
+    shareActions.push({
+      label: '邮件',
+      icon: <MailIcon aria-hidden="true" />,
+      iconOnly: true,
+      onSelect: shareEmail,
+    });
+  } else if (hasNativeShare) {
+    shareActions.push({
+      label: '系统分享',
+      icon: <Share2Icon aria-hidden="true" />,
+      iconOnly: true,
+      onSelect: nativeShare,
+    });
+  }
 
   return (
     <>
@@ -335,52 +356,33 @@ export function ShareBar({
           className,
         )}
       >
-        <div className="flex flex-wrap gap-2">
-          <ActionButton
-            active={copied}
-            className={actionButtonClassName}
-            icon={
-              copied ? (
-                <CopyCheckIcon data-icon="inline-start" />
-              ) : (
-                <CopyIcon data-icon="inline-start" />
-              )
-            }
-            iconOnly={isSidebar}
-            label={copied ? '已复制' : '复制链接'}
+        <div
+          aria-label="文章分享"
+          className="inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-2xl bg-foreground/[0.04] p-1"
+          role="group"
+        >
+          <Button
+            className={cn(
+              shareButtonClass,
+              'min-w-24 gap-1.5 px-2.5 text-foreground',
+              copied && 'text-emerald-700 dark:text-emerald-400',
+            )}
             onClick={copyUrl}
-          />
-          <ActionButton
-            className={actionButtonClassName}
-            icon={<BrandIcon data-icon="inline-start" icon={siSinaweibo} />}
-            iconOnly={isSidebar}
-            label="微博"
-            onClick={shareWeibo}
-          />
-          <ActionButton
-            className={actionButtonClassName}
-            icon={<BrandIcon data-icon="inline-start" icon={siWechat} />}
-            iconOnly={isSidebar}
-            label="微信"
-            onClick={() => setShowQr(true)}
-          />
-          {isSidebar ? (
-            <ActionButton
-              className={actionButtonClassName}
-              icon={<MailIcon data-icon="inline-start" />}
-              iconOnly
-              label="邮件"
-              onClick={shareEmail}
-            />
-          ) : (
-            hasNativeShare && (
-              <ActionButton
-                icon={<Share2Icon data-icon="inline-start" />}
-                label="其他方式"
-                onClick={nativeShare}
-              />
-            )
-          )}
+            size="sm"
+            type="button"
+            variant="ghost"
+          >
+            {copied ? (
+              <CopyCheckIcon aria-hidden="true" />
+            ) : (
+              <CopyIcon aria-hidden="true" />
+            )}
+            <span aria-live="polite">{copied ? '已复制' : '复制链接'}</span>
+          </Button>
+          <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-border" />
+          {shareActions.map((action) => (
+            <ShareAction key={action.label} {...action} />
+          ))}
         </div>
       </div>
     </>

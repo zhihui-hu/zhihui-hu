@@ -3,6 +3,7 @@
 import { ROUTE_LIST_NAVIGATION_TRANSITION } from '@/components/route-view-transitions';
 import { ThemeToggleButton } from '@/components/theme/theme-toggle-button';
 import { cn } from '@/lib/utils';
+import { SparkleIcon, StarIcon } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -168,14 +169,23 @@ export function BlogNavbar() {
             aria-label="GitHub"
             className={cn(
               pill,
-              'w-10 justify-center text-muted-foreground transition-colors duration-200 hover:text-foreground',
+              'group relative w-10 justify-center text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none',
             )}
             href={GITHUB_URL}
             rel="noreferrer"
             target="_blank"
-            title="GitHub"
           >
-            <GitHubLogo />
+            <span className="group-hover:opacity-0 group-focus-visible:opacity-0 motion-safe:transition-[opacity,scale] motion-safe:group-hover:scale-50 motion-safe:group-focus-visible:scale-50">
+              <GitHubLogo />
+            </span>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 grid place-items-center text-amber-500 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 motion-safe:scale-50 motion-safe:-rotate-45 motion-safe:transition-[opacity,scale,rotate] motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover:scale-100 motion-safe:group-hover:rotate-0 motion-safe:group-focus-visible:scale-100 motion-safe:group-focus-visible:rotate-0 dark:text-amber-300"
+            >
+              <StarIcon className="size-[18px] fill-current" />
+              <SparkleIcon className="absolute top-2 right-1.5 size-1.5 fill-current" />
+              <SparkleIcon className="absolute bottom-2 left-2 size-1 fill-current" />
+            </span>
           </a>
           <ThemeToggleButton
             className={cn(

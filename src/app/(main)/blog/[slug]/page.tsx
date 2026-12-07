@@ -130,17 +130,18 @@ export default async function BlogPostPage(props: PageProps<'/blog/[slug]'>) {
   };
 
   return (
-    <section className="container mx-auto w-full px-4 sm:px-6 lg:px-8">
+    <section className="px-4 sm:px-6 lg:px-8">
       <BlogHashScroll routeKey={post.slug} />
       <StructuredData data={jsonLd} id={`blog-post-jsonld-${post.slug}`} />
       <div
         className={cn(
+          'mx-auto w-full max-w-[46rem]',
           hasToc &&
-            'flex flex-col gap-8 xl:grid xl:grid-cols-[minmax(0,1fr)_18rem] xl:gap-12',
+            'xl:grid xl:max-w-[65rem] xl:grid-cols-[minmax(0,1fr)_16rem] xl:gap-12',
         )}
       >
         {hasToc && (
-          <aside className="order-1 hidden xl:order-2 xl:block">
+          <aside className="hidden xl:order-2 xl:block">
             <div className="xl:sticky xl:top-(--blog-sticky-offset) xl:flex xl:max-h-(--blog-sticky-max-height) xl:flex-col xl:pb-8">
               <div className="min-h-0 overflow-y-auto overflow-x-hidden pt-1 pl-1">
                 <RailToc
@@ -160,7 +161,7 @@ export default async function BlogPostPage(props: PageProps<'/blog/[slug]'>) {
           </aside>
         )}
 
-        <div className={cn('min-w-0 w-full', hasToc && 'order-2 xl:order-1')}>
+        <div className="min-w-0 xl:order-1">
           <PostHeader post={post} />
           <MarkdownBody>
             {renderedPost.issue ? (

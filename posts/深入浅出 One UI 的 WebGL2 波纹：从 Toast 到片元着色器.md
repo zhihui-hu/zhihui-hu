@@ -20,11 +20,13 @@ tags:
 
 ## 前言
 
-上一篇介绍 One UI 时，我拆了数字滚轮、gooey 导航和目录里的纸飞机。这次单独看一个效果。Toast 出现的时候，它周围的文字和图标会先向通知的位置收拢，接着，一圈波纹把它们向外推开，页面又恢复原样。可以留意录屏里通知旁边的文字边缘。 [上一篇 One UI 介绍](/blog/one-ui-animated-shadcn-registry) · [Toast 波纹演示录屏](https://ui.huzhihui.com/componentdemos/toast-ripple.mp4)
+上一篇介绍 One UI 时，我拆了数字滚轮、gooey 导航和目录里的纸飞机。这次单独看一个效果。Toast 出现的时候，它周围的文字和图标会先向通知的位置收拢，接着，一圈波纹把它们向外推开，页面又恢复原样。可以留意录屏里通知旁边的文字边缘。\
+[上一篇 One UI 介绍](/blog/one-ui-animated-shadcn-registry) · [Toast 波纹演示录屏](https://ui.huzhihui.com/componentdemos/toast-ripple.mp4)
 
 我想弄明白的是，为什么着色器**向外取色**的时候，画面看起来反而在**往里收**？把这个方向想清楚，后面的波峰、拖尾和色散就都能从同一套采样坐标里推出来。
 
-本文以 One UI 的 `baa45a1` 提交为准。从 React 里的触发点开始，涉及的 WebGL2 概念会跟着代码讲。波纹的实现来自 `bilalgursen/liquid-glass`，上游源码标注它移植了 Noman Ijaz 的 GlimmScope 动效。 [One UI 源码版本](https://github.com/zhihui-hu/one-ui/tree/baa45a1325c3461ca218cef908cfa54b0a6862a0) · [Liquid Glass 上游实现](https://github.com/bilalgursen/liquid-glass/blob/844f2ae/src/components/liquid-glass/glass-gather.ts) · [glimm 项目](https://glimm.dev/)
+本文以 One UI 的 `baa45a1` 提交为准。从 React 里的触发点开始，涉及的 WebGL2 概念会跟着代码讲。波纹的实现来自 `bilalgursen/liquid-glass`，上游源码标注它移植了 Noman Ijaz 的 GlimmScope 动效。\
+[One UI 源码版本](https://github.com/zhihui-hu/one-ui/tree/baa45a1325c3461ca218cef908cfa54b0a6862a0) · [Liquid Glass 上游实现](https://github.com/bilalgursen/liquid-glass/blob/844f2ae/src/components/liquid-glass/glass-gather.ts) · [glimm 项目](https://glimm.dev/)
 
 ## 一个 Toast 怎么触发页面波纹
 
@@ -45,7 +47,8 @@ export function Demo() {
 }
 ```
 
-入口在 `ToastCard` 的 `useEffect`。`playToastRipple` 先找到 Sonner 的通知节点和容器，再动态导入 `glass-gather.ts`。等模块载入，代码会确认卡片仍在 DOM 里，并且这条通知在最前面、可见、尚未被移除。这样，模块加载期间如果通知已经退场，波纹也会跟着取消。`useEffect` 返回的清理函数既能取消尚未开始的播放，也能停止正在播的波纹。 [ToastCard 的触发代码](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/ui/toast.tsx#L273-L290) · [playToastRipple 源码](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/toast-ripple.ts)
+入口在 `ToastCard` 的 `useEffect`。`playToastRipple` 先找到 Sonner 的通知节点和容器，再动态导入 `glass-gather.ts`。等模块载入，代码会确认卡片仍在 DOM 里，并且这条通知在最前面、可见、尚未被移除。这样，模块加载期间如果通知已经退场，波纹也会跟着取消。`useEffect` 返回的清理函数既能取消尚未开始的播放，也能停止正在播的波纹。\
+[ToastCard 的触发代码](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/ui/toast.tsx#L273-L290) · [playToastRipple 源码](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/toast-ripple.ts)
 
 圆心的取法也有讲究。横坐标取卡片矩形的中心。纵坐标用通知容器的上沿或下沿加减半个卡片高度，以容器边缘确定落点，避免入场时卡片的纵向位移带偏圆心。最后把视口坐标交给 `gatherPage({ x, y }, options)`，并通过 `skip` 把整个 Sonner 容器排除在快照之外。 [波纹圆心与快照选项](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/toast-ripple.ts#L23-L31)
 
@@ -65,13 +68,15 @@ flowchart TD
 WebGL2 可以对传给它的纹理取色。浏览器已经排版、绘制好的 DOM 在自己的渲染流程里，One UI 要先准备一份可供采样的像素数据。这里用了两个 Canvas。
 
 1. **Canvas 2D 负责准备输入。** `play()` 从波纹圆心向四周取一个矩形，再裁到视口内。默认 `span = 420`，`reach = span × 1.15 = 483` CSS px。`take()` 先填一层页面底色，再让 `drawDom()` 按元素在视口中的位置，把相关区域里的背景、文字和图像等内容画进去。
-2. **WebGL2 Canvas 负责输出。** `texStorage2D()` 按尺寸分配 `RGBA8` 纹理和各级 Mipmap，`texSubImage2D()` 把 2D Canvas 更新到第 0 级，接着 `generateMipmap()` 生成更小的纹理版本。片元着色器通过 `uPage` 读取这张纹理，绘制结果显示在固定定位的透明 Canvas 上。 [局部快照与纹理上传](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/glass-gather.ts#L308-L401) · [WebGL 2 规范](https://registry.khronos.org/webgl/specs/2.0.0/)
+2. **WebGL2 Canvas 负责输出。** `texStorage2D()` 按尺寸分配 `RGBA8` 纹理和各级 Mipmap，`texSubImage2D()` 把 2D Canvas 更新到第 0 级，接着 `generateMipmap()` 生成更小的纹理版本。片元着色器通过 `uPage` 读取这张纹理，绘制结果显示在固定定位的透明 Canvas 上。\
+   [局部快照与纹理上传](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/glass-gather.ts#L308-L401) · [WebGL 2 规范](https://registry.khronos.org/webgl/specs/2.0.0/)
 
 `drawDom()` 是一套近似的 DOM 绘制实现。它会读取布局与计算样式，文字会用 Canvas 重新绘制，阴影和伪元素等细节可能丢失。跨域图片能正常显示在 `<img>` 里，但能否用于 Canvas 读回像素还取决于 CORS。源码会先在 `1 × 1` 的临时 Canvas 上试画并尝试读回，遇到不符合要求的图片会尝试 CORS 副本。最终仍无法安全读取的图像会从快照里略过，避免整张快照因画入该图像而失去上传资格。 [DOM 快照与图像处理](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/dom-snapshot.ts)
 
 ### 三种坐标怎么对齐
 
-每帧绘制只调用一次 `drawArrays(gl.TRIANGLES, 0, 3)`。顶点缓冲区里是 `(-1, -1)`、`(3, -1)`、`(-1, 3)`。这个大三角形会覆盖整个裁剪空间里的可见矩形，光栅化以后，片元着色器就能为覆盖到的输出位置逐一算颜色。顶点着色器用 `1.0 - vUV.y` 翻转纵轴，随后插值得到的 UV 就和左上角为原点的快照对齐。 [顶点着色器](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/glass-gather.ts#L86-L93) · [顶点缓冲区](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/glass-gather.ts#L257-L265)
+每帧绘制只调用一次 `drawArrays(gl.TRIANGLES, 0, 3)`。顶点缓冲区里是 `(-1, -1)`、`(3, -1)`、`(-1, 3)`。这个大三角形会覆盖整个裁剪空间里的可见矩形，光栅化以后，片元着色器就能为覆盖到的输出位置逐一算颜色。顶点着色器用 `1.0 - vUV.y` 翻转纵轴，随后插值得到的 UV 就和左上角为原点的快照对齐。\
+[顶点着色器](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/glass-gather.ts#L86-L93) · [顶点缓冲区](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/glass-gather.ts#L257-L265)
 
 | 坐标                     | 源码里怎么用                                                                                                                        |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -128,7 +133,8 @@ move -= dir * (crest * uWave.y - trough * uWave.z) * uRing * uScale;
 
 ### 波纹怎么从出现走到消失
 
-`gatherPage()` 每帧算四个数，分别控制收拢、收拢时的模糊、波峰半径和波纹强度。`play()` 通过 `engine.drive(step)` 接入玻璃引擎的帧调度，波纹本身用 `performance.now() - began` 算经过了多少毫秒。中间有慢帧时，下一帧会直接取当时应有的进度。 [时间曲线源码](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/glass-gather.ts#L514-L532) · [引擎帧调度](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/engine.ts#L2769-L2789)
+`gatherPage()` 每帧算四个数，分别控制收拢、收拢时的模糊、波峰半径和波纹强度。`play()` 通过 `engine.drive(step)` 接入玻璃引擎的帧调度，波纹本身用 `performance.now() - began` 算经过了多少毫秒。中间有慢帧时，下一帧会直接取当时应有的进度。\
+[时间曲线源码](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/glass-gather.ts#L514-L532) · [引擎帧调度](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/engine.ts#L2769-L2789)
 
 | 从波纹动效开始计时 | 发生什么                                                                                                                         |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -159,7 +165,8 @@ return acc / 16.0;
 
 `2.39996` 弧度接近黄金角，相邻采样点在角度上会错开。半径用 `sqrt(fi / 16.0)` 拉开，圆盘面积和半径的平方成正比，这样样本会更均匀地铺在圆盘上。
 
-Mipmap 解决的是另一个问题。半径拉大以后，固定数量的采样点彼此更远。如果每个点都读原始纹理，细字或细线可能会留下断开的纹理痕迹。这里用 `textureLod` 显式选择纹理层级，给大半径配一个更粗的纹理版本。比如 `r = 10`、`uDpr = 2` 时，`lod = log2(20 / 5) = 2`，对应原始纹理约四分之一的边长，单个样本已经包含更大范围的颜色信息。源码的 `LINEAR_MIPMAP_LINEAR` 还允许相邻层级之间平滑过渡。 [GLSL ES 3.00 §8.9 纹理采样](https://registry.khronos.org/OpenGL/specs/es/3.0/GLSL_ES_Specification_3.00.pdf#page=107) · [纹理过滤配置](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/glass-gather.ts#L369-L382)
+Mipmap 解决的是另一个问题。半径拉大以后，固定数量的采样点彼此更远。如果每个点都读原始纹理，细字或细线可能会留下断开的纹理痕迹。这里用 `textureLod` 显式选择纹理层级，给大半径配一个更粗的纹理版本。比如 `r = 10`、`uDpr = 2` 时，`lod = log2(20 / 5) = 2`，对应原始纹理约四分之一的边长，单个样本已经包含更大范围的颜色信息。源码的 `LINEAR_MIPMAP_LINEAR` 还允许相邻层级之间平滑过渡。\
+[GLSL ES 3.00 §8.9 纹理采样](https://registry.khronos.org/OpenGL/specs/es/3.0/GLSL_ES_Specification_3.00.pdf#page=107) · [纹理过滤配置](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/glass-gather.ts#L369-L382)
 
 ### 色散只额外读两个位置
 
@@ -184,17 +191,20 @@ outColor = vec4(col.rgb * shown, shown);
 
 例如位移只有 `0.1 CSS px`、模糊为零，`shown` 就是零，片元会提前返回透明色，底下的真实 DOM 直接透出来。中间范围用 `smoothstep` 平滑衔接。上下文以 `premultipliedAlpha: true` 创建，所以输出 RGB 同时乘上 `shown`，让浏览器用预乘 alpha 把波纹层合到页面上。 [WebGL 规范中的上下文参数](https://registry.khronos.org/webgl/specs/latest/1.0/#CONTEXT_CREATION_PARAMETERS)
 
-Canvas 自身设了 `pointer-events: none` 和 `aria-hidden`。默认层级在 Toast 容器下一层，再加上前面的 `skip`，这条通知由原来的 DOM 继续显示。通知里的关闭按钮、交互和文字都可以继续走自己的逻辑。 [波纹 Canvas 配置](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/glass-gather.ts#L266-L277) · [Toaster 门户与层级](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/ui/toast.tsx#L460-L496)
+Canvas 自身设了 `pointer-events: none` 和 `aria-hidden`。默认层级在 Toast 容器下一层，再加上前面的 `skip`，这条通知由原来的 DOM 继续显示。通知里的关闭按钮、交互和文字都可以继续走自己的逻辑。\
+[波纹 Canvas 配置](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/glass-gather.ts#L266-L277) · [Toaster 门户与层级](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/ui/toast.tsx#L460-L496)
 
 ## 正常播放时到底在重复做什么
 
 WebGL2 负责的是取色和像素变形。一次 `take()` 还涉及遍历 DOM、读计算样式和布局、用 Canvas 2D 重绘、上传纹理、生成 Mipmap。源码分别控制这两部分的工作量。 [快照刷新与每帧绘制](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/glass-gather.ts#L418-L499)
 
 1. **能复用的快照就复用。** 静态区域通常只在开始时拍一张。缺失的图片或图标加载后，`onStale` 会标记下次需要补拍。动画期间，源码大约每 `120 ms` 检查 `document.getAnimations()`，检查到仍在运行、位于绘制区域内且未被排除的动画才重拍。这个检测看的是 Web Animations 能拿到的动画对象，例如 CSS 动画和过渡。普通 JavaScript 逐帧改样式、视频播放等变化单独发生时，快照可能停留在取样那一刻。
-2. **先缩小绘制区，再减少取样。** 收拢阶段的 `shownWithin()` 根据位移和模糊的上界估算可能可见的范围，用 `gl.scissor()` 限制绘制范围。它的裁剪坐标以绘图缓冲区左下角为原点，所以 JS 用 `canvas.height - y1` 换算纵坐标。波纹强度大于零时，JS 会放开到整个作用区，片元再根据 `shown` 判断是否可以跳过纹理读取。DPR 上限也直接限制了要处理的片元数量。 [作用范围估计](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/glass-gather.ts#L189-L214) · [OpenGL ES 3.0 规范](https://registry.khronos.org/OpenGL/specs/es/3.0/es_spec_3.0.pdf)
+2. **先缩小绘制区，再减少取样。** 收拢阶段的 `shownWithin()` 根据位移和模糊的上界估算可能可见的范围，用 `gl.scissor()` 限制绘制范围。它的裁剪坐标以绘图缓冲区左下角为原点，所以 JS 用 `canvas.height - y1` 换算纵坐标。波纹强度大于零时，JS 会放开到整个作用区，片元再根据 `shown` 判断是否可以跳过纹理读取。DPR 上限也直接限制了要处理的片元数量。\
+   [作用范围估计](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/glass-gather.ts#L189-L214) · [OpenGL ES 3.0 规范](https://registry.khronos.org/OpenGL/specs/es/3.0/es_spec_3.0.pdf)
 3. **快照失去对应关系时就结束。** 对 Toast 这条调用路径，滚动、窗口尺寸变化、Toast 卸载或播放走完都会让覆盖层撤掉。连续触发时，后一个接手前一个的收拢强度，结束旧的播放，再用新圆心、新快照计算后续帧。页面上只保留一层波纹。
 
-用户在系统里打开了减少动态效果，或者页面当前处于隐藏状态，波纹会跳过启动。WebGL2 上下文创建失败时也是一样。用户仍然能收到 Toast，业务侧可以用 `<Toaster ripple={false} />` 单独关闭这个效果。 [波纹启动条件](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/glass-gather.ts#L502-L507) · [W3C prefers-reduced-motion](https://www.w3.org/TR/mediaqueries-5/#prefers-reduced-motion)
+用户在系统里打开了减少动态效果，或者页面当前处于隐藏状态，波纹会跳过启动。WebGL2 上下文创建失败时也是一样。用户仍然能收到 Toast，业务侧可以用 `<Toaster ripple={false} />` 单独关闭这个效果。\
+[波纹启动条件](https://github.com/zhihui-hu/one-ui/blob/baa45a1325c3461ca218cef908cfa54b0a6862a0/components/liquid-glass/glass-gather.ts#L502-L507) · [W3C prefers-reduced-motion](https://www.w3.org/TR/mediaqueries-5/#prefers-reduced-motion)
 
 ## 结语
 

@@ -200,7 +200,14 @@ pre {
   transition: background-size 0.5s;
 }
 
-.underline-hover:hover {
+.underline-hover:hover,
+.blog-post-link:is(:hover, :focus-visible) .underline-hover {
   background-size: 100% 1px;
   background-position: left bottom;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .underline-hover {
+    transition: none;
+  }
 }

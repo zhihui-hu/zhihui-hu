@@ -152,9 +152,10 @@ html.dark .markdown-body {
   color: var(--fgColor-default);
   background-color: transparent;
   font-family: var(--fontStack-sansSerif);
-  font-size: 16px;
-  line-height: 1.5;
-  word-wrap: break-word;
+  font-size: 1rem;
+  line-height: 1.8;
+  line-break: strict;
+  overflow-wrap: break-word;
 }
 
 .markdown-body a {
@@ -424,18 +425,19 @@ html.dark .markdown-body {
   margin-bottom: var(--base-size-16);
   font-weight: var(--base-text-weight-semibold, 600);
   line-height: 1.25;
+  text-wrap: balance;
 }
 
 .markdown-body h2 {
+  margin-top: 2.5rem;
   font-weight: var(--base-text-weight-semibold, 600);
-  padding-bottom: 0.3em;
-  font-size: 1.5em;
-  border-bottom: 1px solid var(--borderColor-muted);
+  font-size: 1.375em;
 }
 
 .markdown-body h3 {
+  margin-top: 1.75rem;
   font-weight: var(--base-text-weight-semibold, 600);
-  font-size: 1.25em;
+  font-size: 1.125em;
 }
 
 .markdown-body h4 {
@@ -458,7 +460,7 @@ html.dark .markdown-body {
 
 .markdown-body p {
   margin-top: 0;
-  margin-bottom: 10px;
+  text-wrap: pretty;
 }
 
 .markdown-body blockquote {
@@ -571,7 +573,7 @@ html.dark .markdown-body {
 .markdown-body pre,
 .markdown-body details {
   margin-top: 0;
-  margin-bottom: var(--base-size-16);
+  margin-bottom: 1.125rem;
 }
 
 .markdown-body blockquote > :first-child {
@@ -853,7 +855,7 @@ html.dark .markdown-body {
 
 .markdown-body code,
 .markdown-body tt {
-  padding: 0.2em 0.4em;
+  padding: 0.12em 0.35em;
   margin: 0;
   font-size: 85%;
   white-space: break-spaces;
@@ -1323,7 +1325,19 @@ html.dark .markdown-body {
 .markdown-body .github-code-block pre[data-theme] {
   color: var(--shiki-light) !important;
   background-color: var(--bgColor-muted);
-  border-radius: 6px;
+  border-radius: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--borderColor-default) transparent;
+}
+
+.markdown-body .github-code-block pre[data-theme]::-webkit-scrollbar {
+  display: block;
+  height: 0.4rem;
+}
+
+.markdown-body .github-code-block pre[data-theme]::-webkit-scrollbar-thumb {
+  background-color: var(--borderColor-default);
+  border-radius: 999px;
 }
 
 .markdown-body .github-code-block pre[data-theme] code[data-theme] {
@@ -1335,7 +1349,7 @@ html.dark .markdown-body {
   margin: 0;
   font-size: 0.85rem;
   font-variant-ligatures: none;
-  line-height: 1.45;
+  line-height: 1.6;
 }
 
 .markdown-body .github-code-block pre[data-theme] code[data-theme],

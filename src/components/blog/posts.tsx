@@ -100,14 +100,14 @@ function PostRow({
   enableNativeTransition: boolean;
 }) {
   const title = (
-    <p className="min-w-0 truncate text-[0.95rem] tracking-tight text-foreground/90 transition-colors group-hover:text-foreground">
-      {post.metadata.title}
+    <p className="min-w-0 truncate text-[0.95rem] tracking-tight text-foreground/90 group-hover:text-foreground group-focus-visible:text-foreground motion-safe:transition-colors">
+      <span className="underline-hover">{post.metadata.title}</span>
     </p>
   );
 
   return (
     <BlogLink
-      className="group flex items-center gap-4 rounded-xl px-3 py-2.5 transition-colors duration-200 [corner-shape:squircle] hover:bg-foreground/[0.045]"
+      className="blog-post-link group flex items-center gap-4 rounded-xl px-3 py-2.5 focus-visible:outline-2 focus-visible:outline-ring"
       href={`/blog/${post.slug}`}
     >
       <span className="min-w-0 flex-1">
@@ -121,10 +121,6 @@ function PostRow({
           title
         )}
       </span>
-      <span
-        aria-hidden="true"
-        className="hidden h-px min-w-6 flex-1 basis-0 bg-linear-to-r from-transparent to-border opacity-0 transition-opacity group-hover:opacity-100 sm:block"
-      />
       {dateLabel ? (
         <time
           className="shrink-0 text-xs tabular-nums text-muted-foreground"

@@ -20,14 +20,27 @@ export function PostHeader({ post }: PostHeaderProps) {
   const readingTime = estimateBlogReadingTime(post.content);
   const formattedDate = formatBlogDate(post.metadata.publishedAt);
   const tags = post.metadata.tags ?? [];
+  const title = post.metadata.title;
+  const subtitleStart = title.indexOf('：') + 1;
 
   return (
     <header className="mb-10">
       <SharedElementTransition
         name={getSharedTitleTransitionName('blog', post.slug)}
       >
-        <h1 className="title text-[clamp(2rem,5vw,2.9rem)] font-bold leading-tight tracking-[-0.04em] text-foreground">
-          {post.metadata.title}
+        <h1 className="title text-[clamp(1.85rem,4.25vw,2.75rem)] leading-[1.16] font-bold tracking-[-0.035em] wrap-anywhere text-foreground [line-break:strict]">
+          {subtitleStart > 0 && subtitleStart < title.length ? (
+            <>
+              <span className="inline-block max-w-full align-top">
+                {title.slice(0, subtitleStart)}
+              </span>{' '}
+              <span className="inline-block max-w-full align-top">
+                {title.slice(subtitleStart).trimStart()}
+              </span>
+            </>
+          ) : (
+            title
+          )}
         </h1>
       </SharedElementTransition>
 

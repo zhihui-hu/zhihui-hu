@@ -5,12 +5,13 @@ import { ROUTE_LIST_NAVIGATION_TRANSITION } from '@/components/route-view-transi
 import { FluidOrb } from '@/components/ui/fluid-orb';
 import { formatBlogDate, getBlogPosts } from '@/lib/blog';
 import { getOpenSourceProjects } from '@/lib/open-source';
+import oneUi from '@/lib/open-source-source/data/oneui.json';
 import { getProjects } from '@/lib/projects';
-import { ArrowRightIcon, MailIcon } from 'lucide-react';
+import { ArrowRightIcon, ArrowUpRightIcon, MailIcon } from 'lucide-react';
 import Link from 'next/link';
 
-const heroPill =
-  'inline-flex h-10 items-center gap-2 rounded-full bg-foreground/[0.05] px-4 text-sm font-medium text-foreground/80 transition-colors [corner-shape:round] hover:bg-foreground/[0.09] hover:text-foreground';
+const heroLink =
+  'inline-flex min-h-9 items-center gap-1.5 rounded-sm text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring';
 
 export default function Page() {
   const posts = getBlogPosts()
@@ -49,39 +50,57 @@ export default function Page() {
                 和现代工具揉进具体的业务里。对我来说，好的工程从来不是堆砌时髦名词，而是看透需求背后的本质，在成本、鲁棒性与体验之间，做出一套自洽且耐造的解法。
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <Link
-                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity [corner-shape:round] hover:opacity-85"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity [corner-shape:round] hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                 href="/blog"
                 transitionTypes={[ROUTE_LIST_NAVIGATION_TRANSITION]}
               >
                 阅读博客
                 <ArrowRightIcon aria-hidden="true" className="size-3.5" />
               </Link>
-              <a
-                className={heroPill}
-                href="https://github.com/zhihui-hu/"
-                rel="noreferrer"
-                target="_blank"
-              >
-                <GitHubLogo />
-                GitHub
-              </a>
-              <a
-                className={heroPill}
-                href="mailto:i@huzhihui.com"
-                title="i@huzhihui.com"
-              >
-                <MailIcon aria-hidden="true" className="size-4" />
-                i@huzhihui.com
-              </a>
+              <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-4">
+                <a
+                  className={heroLink}
+                  href="https://github.com/zhihui-hu/"
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  <GitHubLogo />
+                  GitHub
+                </a>
+                <a className={heroLink} href="mailto:i@huzhihui.com">
+                  <MailIcon aria-hidden="true" className="size-4" />
+                  i@huzhihui.com
+                </a>
+                <a
+                  className={`${heroLink} md:hidden`}
+                  href={oneUi.urls.official}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  One UI
+                  <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
+                </a>
+              </div>
             </div>
           </div>
-          <FluidOrb
-            aria-hidden="true"
-            className="hidden shadow-[0_40px_80px_-30px_rgba(26,115,242,0.55)] md:block"
-            size={260}
-          />
+          <a
+            className="group hidden flex-col items-center gap-4 rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-ring md:flex"
+            href={oneUi.urls.official}
+            rel="noreferrer"
+            target="_blank"
+          >
+            <FluidOrb
+              aria-hidden="true"
+              className="shadow-[0_30px_64px_-30px_rgba(26,115,242,0.42)] motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:-translate-y-1"
+              size={260}
+            />
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors group-hover:text-foreground group-focus-visible:text-foreground">
+              One UI
+              <ArrowUpRightIcon aria-hidden="true" className="size-3" />
+            </span>
+          </a>
         </div>
       </section>
 

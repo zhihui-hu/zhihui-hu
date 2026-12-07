@@ -186,21 +186,18 @@ function PrettyCodeFigure({
     : '';
 
   return (
-    <div
-      className={cn('github-code-block group relative my-4 w-full', className)}
-    >
-      {title ? (
-        <div className="github-code-title text-muted-foreground mb-2 font-mono text-xs">
-          {title}
+    <div className={cn('github-code-block my-6 w-full', className)}>
+      <div className="overflow-hidden rounded-xl border border-border/80">
+        <div className="flex min-h-9 items-center justify-between gap-2 border-b border-border/70 bg-foreground/[0.035] px-3 py-1.5">
+          <span className="min-w-0 font-mono text-xs wrap-anywhere text-muted-foreground">
+            {title || language}
+          </span>
+          {allowCopy ? (
+            <CodeCopyButton className="github-code-copy" value={code} />
+          ) : null}
         </div>
-      ) : null}
-      {allowCopy ? (
-        <CodeCopyButton
-          className="github-code-copy absolute top-3 right-3 z-10 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-          value={code}
-        />
-      ) : null}
-      <div className="github-code-content">{preElement}</div>
+        <div className="github-code-content">{preElement}</div>
+      </div>
       {caption ? (
         <div className="github-code-caption text-muted-foreground mt-2 text-sm">
           {caption}
