@@ -67,7 +67,7 @@ export function DevelopmentCard({ item }: { item: ProjectDevelopment }) {
                     href={resource.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[14px] text-primary hover:underline"
+                    className="text-[14px] text-accent-foreground hover:underline"
                   >
                     {resource.label}
                   </a>
@@ -75,7 +75,7 @@ export function DevelopmentCard({ item }: { item: ProjectDevelopment }) {
                   <Link
                     key={`${item.name}-${resource.label}`}
                     href={resource.url}
-                    className="text-[14px] text-primary hover:underline"
+                    className="text-[14px] text-accent-foreground hover:underline"
                   >
                     {resource.label}
                   </Link>

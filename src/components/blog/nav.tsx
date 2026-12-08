@@ -92,17 +92,11 @@ export function BlogNavbar() {
         <Link
           className={cn(
             pill,
-            'hidden gap-2 pr-4 pl-1.5 text-sm font-semibold tracking-tight text-foreground sm:flex',
+            'hidden px-4 text-sm font-semibold tracking-tight text-foreground sm:flex',
           )}
           href="/"
           transitionTypes={[ROUTE_LIST_NAVIGATION_TRANSITION]}
         >
-          <span
-            aria-hidden="true"
-            className="flex size-7 items-center justify-center rounded-full bg-foreground text-[13px] font-bold text-background [corner-shape:round]"
-          >
-            胡
-          </span>
           胡志辉
         </Link>
 
@@ -122,9 +116,11 @@ export function BlogNavbar() {
                   aria-current={active ? 'page' : undefined}
                   className={cn(
                     'relative flex h-8 items-center rounded-full px-3.5 text-sm transition-colors duration-200 select-none [corner-shape:round] focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none',
-                    active || hovered === item.href
-                      ? 'font-medium text-foreground'
-                      : 'text-muted-foreground',
+                    active
+                      ? 'font-medium text-accent-foreground'
+                      : hovered === item.href
+                        ? 'font-medium text-foreground'
+                        : 'text-muted-foreground',
                   )}
                   draggable={false}
                   href={item.href}

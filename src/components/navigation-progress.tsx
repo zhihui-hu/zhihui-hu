@@ -22,11 +22,11 @@ const NAVIGATION_PROGRESS_CSS = `
   [data-navigation-progress='bar'] {
     height: 100%;
     width: 100%;
-    background: var(--foreground);
+    background: var(--brand);
     transform-origin: left center;
     transform: scaleX(0) translateZ(0);
     border-radius: 0 999px 999px 0;
-    box-shadow: 0 0 8px color-mix(in oklab, var(--foreground) 30%, transparent);
+    box-shadow: 0 0 8px color-mix(in oklab, var(--brand) 30%, transparent);
     will-change: transform;
     backface-visibility: hidden;
   }

@@ -11,6 +11,7 @@ import Link from 'next/link';
 
 import { GitHubRepositoryStats } from './github-repository-stats';
 import { GitHubStarSortedGrid } from './github-star-sorted-grid';
+import { isExternalUrl } from './project-detail/shared';
 
 type ProjectCardProps = {
   project: Project;
@@ -47,6 +48,15 @@ export function ProjectCard({
   ].filter(Boolean);
   const hasStats =
     project.route.startsWith('/open-source/') && Boolean(project.repo);
+  const { web, ios, android, mp, official } = project.sourceUrls;
+  const directLink = [
+    { href: web, label: '在线体验' },
+    { href: ios, label: 'iOS 下载' },
+    { href: android, label: 'Android 下载' },
+    { href: mp, label: '小程序码' },
+    { href: official, label: official === project.repo ? 'GitHub' : '官网' },
+    { href: project.repo, label: 'GitHub' },
+  ].find(({ href }) => href && isExternalUrl(href));
   const visibleTags = project.listTags.slice(0, MAX_CARD_TAGS);
   const hiddenTagCount = project.listTags.length - visibleTags.length;
 
@@ -66,7 +76,7 @@ export function ProjectCard({
 
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-[0.98rem] font-semibold leading-5 tracking-[-0.01em] text-foreground">
-            {/* the link stretches over the whole card; stats links sit above it */}
+            {/* the detail link covers the card; direct and stats links sit above it */}
             <Link
               className="outline-none after:absolute after:inset-0 after:rounded-[22px] after:[corner-shape:squircle] focus-visible:after:ring-2 focus-visible:after:ring-ring/60"
               href={project.route}
@@ -89,12 +99,25 @@ export function ProjectCard({
           )}
         </div>
 
-        <span
-          aria-hidden="true"
-          className="flex size-7 shrink-0 items-center justify-center self-start rounded-full bg-foreground/[0.05] text-muted-foreground transition-[background-color,color] duration-300 [corner-shape:round] group-hover:bg-foreground group-hover:text-background motion-reduce:transition-none"
-        >
-          <ArrowUpRightIcon className="size-3.5 transition-[translate] duration-300 group-hover:translate-x-px group-hover:-translate-y-px motion-reduce:transition-none" />
-        </span>
+        {directLink?.href ? (
+          <a
+            aria-label={`${directLink.label}，${project.name}（在新标签页打开）`}
+            className="relative z-10 inline-flex h-8 shrink-0 items-center gap-1 self-start rounded-full bg-accent px-2.5 text-xs font-medium whitespace-nowrap text-accent-foreground transition-colors [corner-shape:round] hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+            href={directLink.href}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            {directLink.label}
+            <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
+          </a>
+        ) : (
+          <span
+            aria-hidden="true"
+            className="flex size-7 shrink-0 items-center justify-center self-start rounded-full bg-foreground/[0.05] text-muted-foreground transition-[background-color,color] duration-300 [corner-shape:round] group-hover:bg-foreground group-hover:text-background motion-reduce:transition-none"
+          >
+            <ArrowUpRightIcon className="size-3.5 transition-[translate] duration-300 group-hover:translate-x-px group-hover:-translate-y-px motion-reduce:transition-none" />
+          </span>
+        )}
       </div>
 
       {project.description && (

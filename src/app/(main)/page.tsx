@@ -33,7 +33,7 @@ export default function Page() {
             <span className="inline-flex w-fit items-center gap-2 rounded-full bg-foreground/[0.05] px-3 py-1 text-xs font-medium text-foreground/70 [corner-shape:round]">
               <span
                 aria-hidden="true"
-                className="size-1.5 rounded-full bg-[#1A73F2]"
+                className="size-1.5 rounded-full bg-brand"
               />
               全栈工程师 · 金融 / 医疗 / AI 应用
             </span>
@@ -52,7 +52,7 @@ export default function Page() {
             </div>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <Link
-                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity [corner-shape:round] hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors [corner-shape:round] hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                 href="/blog"
                 transitionTypes={[ROUTE_LIST_NAVIGATION_TRANSITION]}
               >

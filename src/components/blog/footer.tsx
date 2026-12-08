@@ -37,12 +37,7 @@ export function BlogFooter() {
       <div className="container mx-auto px-4 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] sm:px-6 lg:px-8">
         <div className="flex flex-col gap-4 border-t border-border/60 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="flex items-center gap-2 text-xs text-muted-foreground sm:text-sm">
-            <span
-              aria-hidden="true"
-              className="flex size-6 items-center justify-center rounded-full bg-foreground text-[11px] font-bold text-background [corner-shape:round]"
-            >
-              胡
-            </span>
+            <span aria-hidden="true" className="site-mark size-6 shrink-0" />
             CC BY-NC 4.0 · 2016 - {new Date().getFullYear()} © 胡志辉
           </p>
           <ul className="flex flex-wrap gap-1.5">

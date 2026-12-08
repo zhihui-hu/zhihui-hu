@@ -19,6 +19,9 @@ export const metadata: Metadata = {
   },
   description: pkg.seo.description,
   applicationName: pkg.seo.siteName,
+  icons: {
+    icon: '/assets/hu.ico',
+  },
   keywords: pkg.seo.keywords,
   authors: [pkg.seo.author],
   creator: pkg.seo.creator,
