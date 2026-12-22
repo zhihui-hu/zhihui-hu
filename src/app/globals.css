@@ -60,6 +60,14 @@
   --input: oklch(0.922 0 0);
   --ring: var(--brand);
   --radius: 0.625rem;
+  --t-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --t-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --t-dur-fast: 150ms;
+  --t-dur-base: 220ms;
+  --t-dur-modal: 260ms;
+  --t-blur: 4px;
+  --t-blur-sm: 2px;
 }
 
 .dark {
@@ -110,9 +118,133 @@
   color: var(--accent-foreground);
 }
 
-.site-mark {
-  background-color: var(--brand);
-  mask: url('/assets/hu-calligraphy.png') center / 82% no-repeat;
+@keyframes t-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes t-overlay-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes t-modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+    filter: blur(var(--t-blur));
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes t-modal-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+    filter: blur(var(--t-blur-sm));
+  }
+}
+
+@keyframes t-tooltip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+    filter: blur(var(--t-blur-sm));
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes t-sheet-bottom-in {
+  from {
+    opacity: 0.4;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes t-sheet-bottom-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0.4;
+    transform: translateY(100%);
+  }
+}
+
+.t-overlay-in {
+  animation: t-overlay-in var(--t-dur-base) var(--t-ease-out) both;
+}
+
+.t-overlay-out {
+  animation: t-overlay-out var(--t-dur-fast) var(--t-ease-in) both;
+}
+
+.t-modal-in {
+  animation: t-modal-in var(--t-dur-modal) var(--t-ease-out) both;
+}
+
+.t-modal-out {
+  animation: t-modal-out var(--t-dur-fast) var(--t-ease-in) both;
+}
+
+.t-dialog-responsive-in {
+  animation: t-modal-in var(--t-dur-modal) var(--t-ease-out) both;
+}
+
+.t-dialog-responsive-out {
+  animation: t-modal-out var(--t-dur-fast) var(--t-ease-in) both;
+}
+
+@media (max-width: 639px) {
+  .t-dialog-responsive-in {
+    animation: t-sheet-bottom-in 280ms var(--t-ease-out) both;
+  }
+
+  .t-dialog-responsive-out {
+    animation: t-sheet-bottom-out 160ms var(--t-ease-in) both;
+  }
+}
+
+.t-tooltip-in {
+  animation: t-tooltip-in var(--t-dur-fast) var(--t-ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-overlay-in,
+  .t-overlay-out,
+  .t-modal-in,
+  .t-modal-out,
+  .t-dialog-responsive-in,
+  .t-dialog-responsive-out,
+  .t-tooltip-in {
+    animation: none !important;
+  }
 }
 
 @layer components {

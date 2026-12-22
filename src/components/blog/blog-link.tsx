@@ -9,16 +9,16 @@ import {
   isBlogTrustedExternalUrl,
   resolveBlogUrl,
 } from '@/components/blog/link-safety';
-import { Button } from '@/components/ui/button';
 import {
-  ResponsiveDialog,
-  ResponsiveDialogClose,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogFooter,
-  ResponsiveDialogHeader,
-  ResponsiveDialogTitle,
-} from '@/components/ui/responsive-dialog';
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/dialog';
 import { AlertTriangleIcon, ExternalLinkIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useMemo, useState } from 'react';
@@ -36,44 +36,45 @@ function ExternalLinkWarningDialog({
   const displayHref = resolvedUrl?.toString() ?? href;
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="sm:max-w-md">
-        <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle className="flex items-center gap-2">
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent
+        className="w-[min(380px,calc(100vw-2rem))]"
+        variant="glass"
+      >
+        <AlertDialogHeader>
+          <AlertDialogTitle className="flex items-center gap-2">
             <AlertTriangleIcon
-              className="text-amber-600"
-              data-icon="inline-start"
+              aria-hidden="true"
+              className="size-4 shrink-0 text-amber-500"
             />
             即将离开本站
-          </ResponsiveDialogTitle>
-          <ResponsiveDialogDescription>
-            这个链接会打开非信任站点。为了账号和财产安全，请先确认链接完整地址无误，再决定是否继续访问。
-          </ResponsiveDialogDescription>
-        </ResponsiveDialogHeader>
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            这个链接会打开非信任站点。请先确认链接地址无误，再决定是否继续访问。
+          </AlertDialogDescription>
+          <div className="mt-2 rounded-2xl border border-border/60 bg-background/60 px-3 py-2">
+            <p className="text-[11px] text-muted-foreground">目标链接</p>
+            <p className="mt-0.5 break-all font-mono text-xs text-foreground">
+              {displayHref}
+            </p>
+          </div>
+        </AlertDialogHeader>
 
-        <div className="rounded-lg border border-border/70 bg-muted/35 px-3 py-2">
-          <p className="text-xs text-muted-foreground">目标链接</p>
-          <p className="mt-1 break-all font-mono text-sm text-foreground">
-            {displayHref}
-          </p>
-        </div>
-
-        <ResponsiveDialogFooter className="gap-2 sm:justify-end">
-          <ResponsiveDialogClose asChild>
-            <Button variant="outline">取消</Button>
-          </ResponsiveDialogClose>
-          <Button
+        <AlertDialogFooter>
+          <AlertDialogCancel>取消</AlertDialogCancel>
+          <AlertDialogAction
+            className="gap-1.5"
             onClick={() => {
               window.open(displayHref, '_blank', 'noopener,noreferrer');
-              onOpenChange(false);
             }}
+            preferred
           >
-            <ExternalLinkIcon data-icon="inline-start" />
+            <ExternalLinkIcon aria-hidden="true" className="size-4" />
             继续访问
-          </Button>
-        </ResponsiveDialogFooter>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 

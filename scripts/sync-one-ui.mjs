@@ -36,10 +36,14 @@ async function loadItem(name) {
 }
 
 // registry paths are written for a root-level components/ dir; this repo uses src/
+// except static assets under public/, which live at the repo root.
 function targetPath(file) {
   const relative = file.target || file.path;
   if (path.isAbsolute(relative) || relative.split('/').includes('..')) {
     throw new Error(`refusing to write outside the project: ${relative}`);
+  }
+  if (relative.startsWith('public/')) {
+    return relative;
   }
   return path.join('src', relative.replace(/^src\//, ''));
 }

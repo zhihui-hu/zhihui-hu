@@ -9,6 +9,7 @@ import {
   useMotionValue,
   useReducedMotion,
   useTransform,
+  useVelocity,
 } from 'motion/react';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentProps, ReactNode, Ref } from 'react';
@@ -47,6 +48,7 @@ const MAX_DECIMALS = 15;
 const MAX_PAD = 24;
 const MIN_DURATION = 0.01;
 const MAX_DURATION = 60;
+const MAX_STAGGER = 120;
 
 const mod = (n: number, m: number) => ((n % m) + m) % m;
 const clamp = (n: number, low: number, high: number) =>
@@ -162,9 +164,12 @@ function useWheel(
   digit: number,
   dir: number,
   duration: number,
+  delay: number,
+  blur: boolean,
   reduced: boolean,
 ) {
   const pos = useMotionValue(from);
+  const velocity = useVelocity(pos);
   const goal = useRef(from);
 
   // read rather than depended on: a reversal alone must not restart every column
@@ -188,11 +193,18 @@ function useWheel(
           ? at - mod(at - digit, 10)
           : at + mod(digit - at, 10);
     }
-    const roll = animate(pos, goal.current, spring(duration));
+    const roll = animate(pos, goal.current, { ...spring(duration), delay });
     return () => roll.stop();
-  }, [digit, duration, reduced, pos]);
+  }, [digit, duration, delay, reduced, pos]);
 
-  return useTransform(pos, (p) => `${(-mod(p, 10) * 100) / WHEEL.length}%`);
+  const y = useTransform(pos, (p) => `${(-mod(p, 10) * 100) / WHEEL.length}%`);
+  const filter = useTransform(velocity, (v) => {
+    if (!blur || reduced) return 'none';
+    const px = Math.min(1.5, Math.abs(v) * 0.06);
+    return px < 0.08 ? 'none' : `blur(${px.toFixed(2)}px)`;
+  });
+
+  return { y, filter };
 }
 
 type SlotProps = {
@@ -244,6 +256,8 @@ const Digit = memo(function Digit({
   from,
   dir,
   duration,
+  delay,
+  blur,
   ref,
   ...slot
 }: SlotProps & {
@@ -251,10 +265,20 @@ const Digit = memo(function Digit({
   from: number;
   dir: number;
   duration: number;
+  delay: number;
+  blur: boolean;
   // popLayout measures the leaving column through this
   ref?: Ref<HTMLSpanElement>;
 }) {
-  const y = useWheel(from, digit, dir, duration, slot.reduced);
+  const { y, filter } = useWheel(
+    from,
+    digit,
+    dir,
+    duration,
+    delay,
+    blur,
+    slot.reduced,
+  );
 
   return (
     <motion.span
@@ -272,7 +296,10 @@ const Digit = memo(function Digit({
     >
       {/* widest-face width, for fonts with no tabular figures */}
       {SIZER}
-      <motion.span style={{ y }} className="absolute inset-x-0 top-0">
+      <motion.span
+        style={blur && !slot.reduced ? { y, filter } : { y }}
+        className="absolute inset-x-0 top-0"
+      >
         {STACK}
       </motion.span>
     </motion.span>
@@ -291,6 +318,8 @@ export type AnimatedCounterProps = Omit<
   value: number;
   decimals?: number;
   duration?: number;
+  stagger?: number;
+  blur?: boolean;
   padStart?: number;
   separator?: string;
   decimalSeparator?: string;
@@ -303,6 +332,8 @@ export function AnimatedCounter({
   value,
   decimals = 0,
   duration = 0.6,
+  stagger = 35,
+  blur = false,
   padStart = 1,
   separator = ',',
   decimalSeparator = '.',
@@ -313,6 +344,7 @@ export function AnimatedCounter({
   ...props
 }: AnimatedCounterProps) {
   const reduced = useReducedMotion() ?? false;
+  const staggerMs = clamp(stagger, 0, MAX_STAGGER);
 
   const shape = measure(value, decimals, padStart, duration);
   const chars = format(shape, separator, decimalSeparator, grouping);
@@ -367,6 +399,8 @@ export function AnimatedCounter({
                 from={seed[cell.key] ?? 0}
                 dir={dir}
                 duration={shape.pace}
+                delay={((cell.key - 1) * staggerMs) / 1000}
+                blur={blur}
               />
             ) : (
               <Mark key={cell.key} {...slot} char={cell.char} />

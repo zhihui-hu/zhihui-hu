@@ -12,6 +12,7 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 import { type BlogPost } from '@/lib/blog';
+import { cn } from '@/lib/utils';
 import { BookOpenTextIcon } from 'lucide-react';
 
 export type BlogPostListItem = BlogPost & {
@@ -24,6 +25,8 @@ type BlogPostsProps = {
   enableNativeTransition?: boolean;
   /** 按年份分组，日期显示为 MM-DD */
   groupByYear?: boolean;
+  /** 紧凑行距，用于首页等摘要列表 */
+  compact?: boolean;
 };
 
 export function BlogPosts({
@@ -31,6 +34,7 @@ export function BlogPosts({
   limit,
   enableNativeTransition = false,
   groupByYear = false,
+  compact = false,
 }: BlogPostsProps) {
   const visiblePosts =
     typeof limit === 'number' ? posts.slice(0, limit) : posts;
@@ -75,6 +79,7 @@ export function BlogPosts({
             {items?.map((post) => (
               <li key={post.slug}>
                 <PostRow
+                  compact={compact}
                   dateLabel={
                     year ? post.metadata.publishedAt.slice(5, 10) : undefined
                   }
@@ -94,20 +99,32 @@ function PostRow({
   post,
   dateLabel,
   enableNativeTransition,
+  compact,
 }: {
   post: BlogPostListItem;
   dateLabel?: string;
   enableNativeTransition: boolean;
+  compact: boolean;
 }) {
   const title = (
-    <p className="min-w-0 truncate text-[0.95rem] tracking-tight text-foreground/90 group-hover:text-foreground group-focus-visible:text-foreground motion-safe:transition-colors">
-      <span className="underline-hover">{post.metadata.title}</span>
+    <p
+      className={cn(
+        'min-w-0 truncate tracking-tight',
+        compact ? 'text-[0.9rem] leading-6' : 'text-[0.95rem]',
+      )}
+    >
+      <span className="text-foreground/90 group-hover:text-foreground group-focus-visible:text-foreground motion-safe:transition-colors text-foreground/90 group-hover:text-foreground group-focus-visible:text-foreground motion-safe:transition-colors">
+        <span className="underline-hover">{post.metadata.title}</span>
+      </span>
     </p>
   );
 
   return (
     <BlogLink
-      className="blog-post-link group flex items-center gap-4 rounded-xl px-3 py-2.5 focus-visible:outline-2 focus-visible:outline-ring"
+      className={cn(
+        'blog-post-link group flex items-center rounded-xl px-3 focus-visible:outline-2 focus-visible:outline-ring',
+        compact ? 'gap-3 py-1' : 'gap-4 py-2.5',
+      )}
       href={`/blog/${post.slug}`}
     >
       <span className="min-w-0 flex-1">

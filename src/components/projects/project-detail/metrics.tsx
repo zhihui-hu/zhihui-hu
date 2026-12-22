@@ -99,9 +99,7 @@ export function ProjectMetricsBar({ project }: { project: Project }) {
             {content}
           </div>
         </TooltipTrigger>
-        <TooltipContent side="bottom" sideOffset={8}>
-          支持语言：{item.sub}
-        </TooltipContent>
+        <TooltipContent side="bottom">支持语言：{item.sub}</TooltipContent>
       </Tooltip>
     );
   }

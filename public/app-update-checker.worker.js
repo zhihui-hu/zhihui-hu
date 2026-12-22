@@ -1,7 +1,11 @@
 const inFlightUrls = new Set();
-const etags = new Map();
 self.addEventListener('message', ({ data }) => {
-  if (data?.type !== 'check' || typeof data.url !== 'string') return;
+  if (
+    data?.type !== 'check' ||
+    typeof data.url !== 'string' ||
+    typeof data.build !== 'string'
+  )
+    return;
   void check(data);
 });
 async function check(message) {
@@ -11,25 +15,17 @@ async function check(message) {
     const url = new URL(message.url);
     url.searchParams.set('t', Date.now().toString());
     const response = await fetch(url, {
-      method: 'HEAD',
       cache: 'no-store',
       credentials: 'same-origin',
       signal: AbortSignal.timeout(10000),
     });
     if (!response.ok)
       throw new Error(`Update check failed with HTTP ${response.status}`);
-    const etag = response.headers.get('etag');
-    if (!etag) {
-      self.postMessage({ type: 'unavailable' });
-      return;
-    }
-    if (!etags.has(message.url)) {
-      etags.set(message.url, etag);
-      self.postMessage({ type: 'baseline' });
-      return;
-    }
+    const version = await response.json();
+    if (typeof version.build !== 'string' || !version.build)
+      throw new Error('Invalid build version');
     self.postMessage({
-      type: etag === etags.get(message.url) ? 'unchanged' : 'changed',
+      type: version.build === message.build ? 'unchanged' : 'changed',
     });
   } catch (error) {
     self.postMessage({

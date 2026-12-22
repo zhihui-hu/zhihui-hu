@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { PageControl } from '@/components/ui/page-control';
 import { cn } from '@/lib/utils';
 import { gsap } from 'gsap';
 import {
@@ -100,36 +101,6 @@ function ProjectPreviewTriggerCard({
         src={src}
       />
     </button>
-  );
-}
-
-function DotIndicators({
-  count,
-  activeIndex,
-  onSelect,
-}: {
-  count: number;
-  activeIndex: number;
-  onSelect: (index: number) => void;
-}) {
-  if (count <= 1) return null;
-  return (
-    <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5">
-      {Array.from({ length: count }).map((_, i) => (
-        <button
-          key={i}
-          aria-label={`切换到第 ${i + 1} 张`}
-          className={cn(
-            'h-1.5 rounded-full transition-all duration-300 ease-out',
-            i === activeIndex
-              ? 'w-5 bg-white'
-              : 'w-1.5 bg-white/40 hover:bg-white/70',
-          )}
-          onClick={() => onSelect(i)}
-          type="button"
-        />
-      ))}
-    </div>
   );
 }
 
@@ -294,7 +265,8 @@ function ProjectPreviewDialog({
       }}
     >
       <DialogContent
-        className="left-0 top-0 h-[100dvh] w-screen max-w-none translate-x-0 translate-y-0 gap-0 rounded-none border-0 bg-transparent p-0 text-white ring-0 sm:max-w-none"
+        className="h-[100dvh] max-h-none w-screen max-w-none gap-0 rounded-none border-0 bg-transparent p-0 text-white shadow-none ring-0 sm:max-w-none"
+        responsive={false}
         showCloseButton={false}
       >
         <DialogHeader className="sr-only">
@@ -407,14 +379,19 @@ function ProjectPreviewDialog({
             </div>
           ) : null}
 
-          <DotIndicators
-            activeIndex={currentIndex}
-            count={images.length}
-            onSelect={(i) => {
-              directionRef.current = i > currentIndex ? 1 : -1;
-              onSelect(i);
-            }}
-          />
+          <div className="dark absolute bottom-5 left-1/2 z-20 -translate-x-1/2">
+            <PageControl
+              aria-label="切换预览截图"
+              backgroundStyle="prominent"
+              count={images.length}
+              hidesForSinglePage
+              onValueChange={(i) => {
+                directionRef.current = i > currentIndex ? 1 : -1;
+                onSelect(i);
+              }}
+              value={currentIndex}
+            />
+          </div>
 
           {hasMultiple ? (
             <div className="absolute top-5 left-5 z-20">

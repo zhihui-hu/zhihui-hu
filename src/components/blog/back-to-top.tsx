@@ -1,6 +1,8 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { ArrowUpIcon } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
@@ -30,61 +32,23 @@ export function BackToTop() {
   };
 
   return (
-    <button
+    <Button
       aria-label="回到顶部"
-      className={cn(isPost ? 'hidden xl:flex' : 'flex')}
+      className={cn(
+        'fixed right-8 bottom-8 z-50 rounded-full text-muted-foreground [corner-shape:round] hover:text-foreground',
+        'transition-[opacity,transform,background-color,color] duration-200',
+        isPost ? 'hidden xl:inline-flex' : 'inline-flex',
+        visible
+          ? 'pointer-events-auto translate-y-0 opacity-100'
+          : 'pointer-events-none translate-y-1.5 opacity-0',
+      )}
       onClick={scrollToTop}
+      size="icon"
+      tabIndex={visible ? 0 : -1}
       type="button"
-      style={{
-        position: 'fixed',
-        bottom: '2rem',
-        right: '2rem',
-        zIndex: 50,
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: '2.25rem',
-        height: '2.25rem',
-        borderRadius: '50%',
-        border: '1px solid var(--border)',
-        background: 'var(--background)',
-        color: 'var(--muted-foreground)',
-        cursor: 'pointer',
-        boxShadow:
-          '0 2px 8px color-mix(in srgb, var(--foreground) 8%, transparent)',
-        opacity: visible ? 1 : 0,
-        transform: visible ? 'translateY(0)' : 'translateY(6px)',
-        pointerEvents: visible ? 'auto' : 'none',
-        transition:
-          'opacity 0.25s ease, transform 0.25s ease, background 0.18s, color 0.18s',
-      }}
-      onMouseEnter={(e) => {
-        (e.currentTarget as HTMLButtonElement).style.background =
-          'var(--muted)';
-        (e.currentTarget as HTMLButtonElement).style.color =
-          'var(--foreground)';
-      }}
-      onMouseLeave={(e) => {
-        (e.currentTarget as HTMLButtonElement).style.background =
-          'var(--background)';
-        (e.currentTarget as HTMLButtonElement).style.color =
-          'var(--muted-foreground)';
-      }}
+      variant="outline"
     >
-      {/* Arrow up icon */}
-      <svg
-        aria-hidden="true"
-        fill="none"
-        height="15"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        viewBox="0 0 24 24"
-        width="15"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <path d="M12 19V5M5 12l7-7 7 7" />
-      </svg>
-    </button>
+      <ArrowUpIcon aria-hidden="true" className="size-4" />
+    </Button>
   );
 }

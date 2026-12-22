@@ -2,6 +2,7 @@ import {
   SharedElementTransition,
   getSharedTitleTransitionName,
 } from '@/components/route-view-transitions';
+import { Badge } from '@/components/ui/badge';
 import {
   type BlogPost,
   estimateBlogReadingTime,
@@ -57,11 +58,13 @@ export function PostHeader({ post }: PostHeaderProps) {
         {tags.length > 0 ? (
           <ul className="flex basis-full flex-wrap gap-1.5 sm:basis-auto sm:pl-1">
             {tags.map((tag) => (
-              <li
-                className="rounded-full bg-foreground/[0.05] px-2.5 py-0.5 text-xs font-medium text-foreground/70 [corner-shape:round]"
-                key={tag}
-              >
-                {tag}
+              <li key={tag}>
+                <Badge
+                  className="bg-foreground/[0.05] px-2.5 text-foreground/70 dark:bg-foreground/[0.08]"
+                  variant="secondary"
+                >
+                  {tag}
+                </Badge>
               </li>
             ))}
           </ul>

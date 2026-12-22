@@ -4,6 +4,9 @@ import {
   getSharedMediaTransitionName,
   getSharedTitleTransitionName,
 } from '@/components/route-view-transitions';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import type { GitHubRepositoryStats as GitHubRepositoryStatsData } from '@/lib/github';
 import type { Project, ProjectGroup } from '@/lib/projects';
 import { ArrowUpRightIcon } from 'lucide-react';
@@ -61,105 +64,124 @@ export function ProjectCard({
   const hiddenTagCount = project.listTags.length - visibleTags.length;
 
   return (
-    <article className="group relative flex h-full flex-col rounded-[22px] bg-card/55 p-4 ring-1 ring-border/50 transition-colors duration-200 [corner-shape:squircle] hover:bg-card">
-      <div className="flex items-center gap-3">
-        {enableNativeTransition ? (
-          <SharedElementTransition
-            name={getSharedMediaTransitionName('project', project.slug)}
-            share="route-shared-media"
-          >
-            {logo}
-          </SharedElementTransition>
-        ) : (
-          logo
-        )}
+    <article className="h-full">
+      <Card
+        className="group h-full transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+        cornerRadius={24}
+        cornerSmoothing={1}
+      >
+        <CardContent className="flex flex-1 flex-col px-5">
+          <div className="flex items-center gap-3">
+            {enableNativeTransition ? (
+              <SharedElementTransition
+                name={getSharedMediaTransitionName('project', project.slug)}
+                share="route-shared-media"
+              >
+                {logo}
+              </SharedElementTransition>
+            ) : (
+              logo
+            )}
 
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate text-[0.98rem] font-semibold leading-5 tracking-[-0.01em] text-foreground">
-            {/* the detail link covers the card; direct and stats links sit above it */}
-            <Link
-              className="outline-none after:absolute after:inset-0 after:rounded-[22px] after:[corner-shape:squircle] focus-visible:after:ring-2 focus-visible:after:ring-ring/60"
-              href={project.route}
-            >
-              {enableNativeTransition ? (
-                <SharedElementTransition
-                  name={getSharedTitleTransitionName('project', project.slug)}
+            <div className="min-w-0 flex-1">
+              <h3 className="truncate text-[0.98rem] font-semibold leading-5 tracking-[-0.01em] text-foreground">
+                {/* the detail link covers the card; direct and stats links sit above it */}
+                <Link
+                  className="outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring/60"
+                  href={project.route}
                 >
-                  {title}
-                </SharedElementTransition>
-              ) : (
-                title
+                  {enableNativeTransition ? (
+                    <SharedElementTransition
+                      name={getSharedTitleTransitionName(
+                        'project',
+                        project.slug,
+                      )}
+                    >
+                      {title}
+                    </SharedElementTransition>
+                  ) : (
+                    title
+                  )}
+                </Link>
+              </h3>
+              {meta.length > 0 && (
+                <p className="mt-0.5 truncate text-xs leading-4 text-muted-foreground">
+                  {meta.join(' · ')}
+                </p>
               )}
-            </Link>
-          </h3>
-          {meta.length > 0 && (
-            <p className="mt-0.5 truncate text-xs leading-4 text-muted-foreground">
-              {meta.join(' · ')}
+            </div>
+
+            {directLink?.href ? (
+              <Button
+                asChild
+                className="relative z-10 shrink-0 self-start rounded-full bg-accent px-2.5 text-xs text-accent-foreground shadow-none [corner-shape:round] hover:bg-primary hover:text-primary-foreground"
+                size="sm"
+                variant="ghost"
+              >
+                <a
+                  aria-label={`${directLink.label}，${project.name}（在新标签页打开）`}
+                  href={directLink.href}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  {directLink.label}
+                  <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
+                </a>
+              </Button>
+            ) : (
+              <span
+                aria-hidden="true"
+                className="flex size-7 shrink-0 items-center justify-center self-start rounded-full bg-foreground/[0.05] text-muted-foreground transition-[background-color,color] duration-300 [corner-shape:round] group-hover:bg-foreground group-hover:text-background motion-reduce:transition-none"
+              >
+                <ArrowUpRightIcon className="size-3.5 transition-[translate] duration-300 group-hover:translate-x-px group-hover:-translate-y-px motion-reduce:transition-none" />
+              </span>
+            )}
+          </div>
+
+          {project.description && (
+            <p
+              className="mt-2.5 line-clamp-2 text-[0.8rem] leading-5 text-muted-foreground"
+              title={project.description}
+            >
+              {project.description}
             </p>
           )}
-        </div>
 
-        {directLink?.href ? (
-          <a
-            aria-label={`${directLink.label}，${project.name}（在新标签页打开）`}
-            className="relative z-10 inline-flex h-8 shrink-0 items-center gap-1 self-start rounded-full bg-accent px-2.5 text-xs font-medium whitespace-nowrap text-accent-foreground transition-colors [corner-shape:round] hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
-            href={directLink.href}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            {directLink.label}
-            <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
-          </a>
-        ) : (
-          <span
-            aria-hidden="true"
-            className="flex size-7 shrink-0 items-center justify-center self-start rounded-full bg-foreground/[0.05] text-muted-foreground transition-[background-color,color] duration-300 [corner-shape:round] group-hover:bg-foreground group-hover:text-background motion-reduce:transition-none"
-          >
-            <ArrowUpRightIcon className="size-3.5 transition-[translate] duration-300 group-hover:translate-x-px group-hover:-translate-y-px motion-reduce:transition-none" />
-          </span>
-        )}
-      </div>
+          {(visibleTags.length > 0 || hasStats) && (
+            <div className="mt-auto flex items-center justify-between gap-3 pt-3">
+              <ul className="flex min-w-0 flex-wrap gap-1">
+                {visibleTags.map((tag) => (
+                  <li key={tag}>
+                    <Badge
+                      className="bg-foreground/[0.05] text-[11px] leading-4 text-foreground/70 dark:bg-foreground/[0.08]"
+                      variant="secondary"
+                    >
+                      {tag}
+                    </Badge>
+                  </li>
+                ))}
+                {hiddenTagCount > 0 && (
+                  <li
+                    className="rounded-full px-1.5 py-0.5 text-[11px] leading-4 text-muted-foreground [corner-shape:round]"
+                    title={project.listTags.slice(MAX_CARD_TAGS).join('、')}
+                  >
+                    +{hiddenTagCount}
+                  </li>
+                )}
+              </ul>
 
-      {project.description && (
-        <p
-          className="mt-2.5 line-clamp-2 text-[0.8rem] leading-5 text-muted-foreground"
-          title={project.description}
-        >
-          {project.description}
-        </p>
-      )}
-
-      {(visibleTags.length > 0 || hasStats) && (
-        <div className="mt-auto flex items-center justify-between gap-3 pt-3">
-          <ul className="flex min-w-0 flex-wrap gap-1">
-            {visibleTags.map((tag) => (
-              <li
-                className="rounded-full bg-foreground/[0.05] px-2 py-0.5 text-[11px] leading-4 font-medium text-foreground/70 [corner-shape:round]"
-                key={tag}
-              >
-                {tag}
-              </li>
-            ))}
-            {hiddenTagCount > 0 && (
-              <li
-                className="rounded-full px-1.5 py-0.5 text-[11px] leading-4 text-muted-foreground [corner-shape:round]"
-                title={project.listTags.slice(MAX_CARD_TAGS).join('、')}
-              >
-                +{hiddenTagCount}
-              </li>
-            )}
-          </ul>
-
-          {hasStats && (
-            <GitHubRepositoryStats
-              className="relative z-10 -mr-2 shrink-0"
-              initialStats={githubStats}
-              repo={project.repo!}
-              variant="hero"
-            />
+              {hasStats && (
+                <GitHubRepositoryStats
+                  className="relative z-10 -mr-2 shrink-0"
+                  initialStats={githubStats}
+                  repo={project.repo!}
+                  variant="hero"
+                />
+              )}
+            </div>
           )}
-        </div>
-      )}
+        </CardContent>
+      </Card>
     </article>
   );
 }

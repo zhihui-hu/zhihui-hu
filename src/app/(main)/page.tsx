@@ -2,6 +2,8 @@ import { BlogPosts } from '@/components/blog/posts';
 import { SectionHeader } from '@/components/home/section-header';
 import { ProjectGrid } from '@/components/projects/project-card';
 import { ROUTE_LIST_NAVIGATION_TRANSITION } from '@/components/route-view-transitions';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { FluidOrb } from '@/components/ui/fluid-orb';
 import { formatBlogDate, getBlogPosts } from '@/lib/blog';
 import { getOpenSourceProjects } from '@/lib/open-source';
@@ -30,13 +32,16 @@ export default function Page() {
       <section className="container mx-auto px-4 pt-6 pb-14 sm:px-6 sm:pt-12 sm:pb-20 lg:px-8">
         <div className="grid items-center gap-10 md:grid-cols-[minmax(0,1fr)_auto] md:gap-16">
           <div className="flex flex-col gap-7">
-            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-foreground/[0.05] px-3 py-1 text-xs font-medium text-foreground/70 [corner-shape:round]">
+            <Badge
+              className="gap-2 bg-foreground/[0.05] px-3 py-1 text-foreground/70 dark:bg-foreground/[0.08]"
+              variant="secondary"
+            >
               <span
                 aria-hidden="true"
                 className="size-1.5 rounded-full bg-brand"
               />
               全栈工程师 · 金融 / 医疗 / AI 应用
-            </span>
+            </Badge>
             <h1 className="text-5xl leading-none font-semibold tracking-[-0.04em] sm:text-7xl">
               胡志辉
             </h1>
@@ -51,14 +56,19 @@ export default function Page() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-              <Link
-                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors [corner-shape:round] hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                href="/blog"
-                transitionTypes={[ROUTE_LIST_NAVIGATION_TRANSITION]}
+              <Button
+                asChild
+                className="rounded-full px-5 [corner-shape:round]"
+                size="lg"
               >
-                阅读博客
-                <ArrowRightIcon aria-hidden="true" className="size-3.5" />
-              </Link>
+                <Link
+                  href="/blog"
+                  transitionTypes={[ROUTE_LIST_NAVIGATION_TRANSITION]}
+                >
+                  阅读博客
+                  <ArrowRightIcon aria-hidden="true" className="size-3.5" />
+                </Link>
+              </Button>
               <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-4">
                 <a
                   className={heroLink}
@@ -105,14 +115,14 @@ export default function Page() {
       </section>
 
       {/* ── Latest Posts ──────────────────────────────────── */}
-      <section className="container mx-auto w-full px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-        <div className="flex flex-col gap-6">
+      <section className="container mx-auto w-full px-4 pt-4 pb-12 sm:px-6 sm:pb-14 lg:px-8">
+        <div className="flex flex-col gap-3">
           <SectionHeader
             href="/blog"
             title="最新文章"
             transitionTypes={[ROUTE_LIST_NAVIGATION_TRANSITION]}
           />
-          <BlogPosts enableNativeTransition limit={5} posts={posts} />
+          <BlogPosts compact enableNativeTransition limit={5} posts={posts} />
         </div>
       </section>
 

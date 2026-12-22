@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import {
   Tooltip,
   TooltipContent,
-  TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -62,27 +61,23 @@ export function CodeCopyButton({ value, className }: CodeCopyButtonProps) {
         : '复制代码';
 
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            aria-label={label}
-            className={cn(
-              'border-border/60 bg-background/80 text-muted-foreground hover:bg-muted hover:text-foreground',
-              className,
-            )}
-            onClick={handleCopy}
-            size="icon-xs"
-            type="button"
-            variant="outline"
-          >
-            {status === 'copied' ? <Check /> : <Copy />}
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="left" sideOffset={8}>
-          {label}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          aria-label={label}
+          className={cn(
+            'border-border/60 bg-background/80 text-muted-foreground hover:bg-muted hover:text-foreground',
+            className,
+          )}
+          onClick={handleCopy}
+          size="icon-xs"
+          type="button"
+          variant="outline"
+        >
+          {status === 'copied' ? <Check /> : <Copy />}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="left">{label}</TooltipContent>
+    </Tooltip>
   );
 }

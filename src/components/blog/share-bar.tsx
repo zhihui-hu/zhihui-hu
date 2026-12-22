@@ -3,12 +3,12 @@
 import { useBlogExternalLinkWarning } from '@/components/blog/blog-link';
 import { Button } from '@/components/ui/button';
 import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogHeader,
-  ResponsiveDialogTitle,
-} from '@/components/ui/responsive-dialog';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Tooltip,
@@ -40,23 +40,20 @@ function QrDialog({
   url: string;
 }) {
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent
-        className="sm:max-w-xs"
-        drawerClassName="pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)]"
-      >
-        <ResponsiveDialogHeader className="items-center text-center">
-          <ResponsiveDialogTitle>微信扫码分享</ResponsiveDialogTitle>
-          <ResponsiveDialogDescription>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-xs">
+        <DialogHeader className="items-center text-center">
+          <DialogTitle>微信扫码分享</DialogTitle>
+          <DialogDescription>
             打开微信扫一扫，把这篇文章发给朋友或留着稍后再读。
-          </ResponsiveDialogDescription>
-        </ResponsiveDialogHeader>
+          </DialogDescription>
+        </DialogHeader>
 
         <div className="mx-auto rounded-xl border border-border/70 bg-background p-3">
           <QrCodePreview key={url} url={url} />
         </div>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -206,9 +203,7 @@ function ShareAction({
   return iconOnly ? (
     <Tooltip>
       <TooltipTrigger asChild>{button}</TooltipTrigger>
-      <TooltipContent side="top" sideOffset={8}>
-        {label}
-      </TooltipContent>
+      <TooltipContent side="top">{label}</TooltipContent>
     </Tooltip>
   ) : (
     button
