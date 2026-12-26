@@ -11,13 +11,23 @@ const DEFAULT_REGISTRY = 'https://ui.huzhihui.com/r';
 const BUILTIN_REGISTRY_DEPS = new Set(['utils']);
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-const components = pkg.oneUi?.components ?? [];
 // ONE_UI_REGISTRY can be a url or a local folder, e.g. ../one-ui/public/r
 const registry = (process.env.ONE_UI_REGISTRY ?? DEFAULT_REGISTRY).replace(
   /\/$/,
   '',
 );
+const registryPrefixes = ['@one-ui/', `${DEFAULT_REGISTRY}/`, `${registry}/`];
 
+function componentName(ref) {
+  const prefix = registryPrefixes.find((value) => ref.startsWith(value));
+  const name = ref.slice(prefix?.length ?? 0).replace(/\.json$/, '');
+  if (!/^[\w-]+$/.test(name)) {
+    throw new Error(`Unsupported One UI component reference: ${ref}`);
+  }
+  return name;
+}
+
+const components = (pkg.oneUi?.components ?? []).map(componentName);
 if (components.length === 0) {
   console.log('package.json#oneUi.components is empty, nothing to sync');
   process.exit(0);
@@ -79,8 +89,8 @@ while (queue.length) {
   }
 
   for (const dep of item.registryDependencies ?? []) {
-    if (BUILTIN_REGISTRY_DEPS.has(dep)) continue;
-    const child = dep.replace(/^@one-ui\//, '');
+    const child = componentName(dep);
+    if (BUILTIN_REGISTRY_DEPS.has(child)) continue;
     if (!components.includes(child)) unlistedItems.add(child);
     queue.push(child);
   }
