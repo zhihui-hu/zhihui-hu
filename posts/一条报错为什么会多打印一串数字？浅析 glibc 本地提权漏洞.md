@@ -1,16 +1,15 @@
 ---
-title: 从一条报错看懂 glibc 本地提权漏洞
+title: 从 glibc 本地提权漏洞看格式字符串的校验边界
 slug: glibc-gettext-cve-2026-136270
 publishedAt: 2026-12-30
-summary: su 打印报错时，glibc 连字符串的结束符也一起转了码。结合 CVE-2026-136270 的补丁，看看这次转码如何影响格式字符串，以及如何确认进程已经用上新库。
+summary: 译文通过格式检查后，gettext 还可能在运行时转码。本文结合 CVE-2026-136270 的修复提交与回归测试，分析编码选择权如何影响格式字符串的完整性，并提出将输出转码移到格式化之后的设计建议。
 keywords:
   - CVE-2026-136270
   - glibc 本地提权漏洞
-  - glibchit
+  - 格式字符串
+  - GNU gettext
   - OUTPUT_CHARSET
-  - gettext
-  - UTF-7
-  - libc6 安全更新
+  - AT_SECURE
 tags:
   - Linux
   - glibc
@@ -18,92 +17,94 @@ tags:
   - 源码分析
 ---
 
-## 前言
+## 摘要
 
-[Wakefield](https://glibchit.com/) 在 Debian 12 上测试 `su` 时，发现一句德语报错下面多了一行。
+一条译文可以在构建时通过格式检查，却在运行时改变程序读取参数的方式。以 glibc 本地提权漏洞 CVE-2026-136270 为例，修复前，普通调用者可以通过环境变量 `OUTPUT_CHARSET` 指定特权进程的译文编码。当程序将 `gettext` 的返回值用作 `fprintf` 的格式字符串时，译文的输出编码决定了格式解析器的输入。〔1〕
+
+通过对照 GNU gettext 的校验规则、glibc 补丁和回归测试，本文提出以下设计建议。**特权程序若要接受调用者指定的输出编码，应先完成模板解析和参数替换，再对最终文本转码。** 对于无法调整处理顺序的既有接口，则应限制调用者选择编码的权限。
+
+## 1. 译文校验的有效范围
+
+假设编辑器需要报告配置文件中出错的行号。下面是一条简化的翻译记录。
 
 ```text
-+AA56.02657.02658.02659...
+#, c-format
+msgid "Error on line %1$d of %2$s"
+msgstr "%2$s 的第 %1$d 行有误"
 ```
 
-翻译文件来自 Debian 官方软件包，后面那串数字却是研究人员自己做的标记。**打印函数读完了整句报错，还在往后读。**
+调用方依次传入行号和文件名。英文先写行号，中文先写文件名。`%1$d` 指定第一个参数按整数读取，`%2$s` 指定第二个参数按字符串读取。译文改变了语序，调用方仍然可以按原顺序传参。
 
-这是 glibc 本地提权漏洞 `CVE-2026-136270` 的一个现象。根据 [glibc 安全公告](https://www.openwall.com/lists/oss-security/2026/12/08/8)，受影响的上游版本为 `2.2` 到 `2.44`。攻击者需要能在本机影响程序的环境变量，并执行相应的 setuid 程序。
+生成语言包时，GNU gettext 的 `msgfmt --check-format` 能检查标记为 `c-format` 的条目，核对原文和译文的格式参数是否匹配。运行时，`gettext` 查到译文后，还可能将其转换为目标字符集。〔2〕
 
-## 一条报错的处理过程
+构建时检查的是语言包里的模板，`fprintf` 解析的是转码后的字节序列。要把前一次检查的结论沿用到后一步，转码必须同时保留字符串的边界和各个格式指令的含义。
 
-我们用 `su` 切换到 root，验证通过后才拿到 root Shell。但在常见的 [setuid 配置](https://man7.org/linux/man-pages/man2/execve.2.html)下，`su` 进程一启动，有效用户 ID 就是 `0`。哪怕参数写错了，打印报错时它也已经有了 root 权限。
+## 2. 字符串边界与格式指令
 
-这句报错在 glibc 里经过了三个步骤。
+根据 glibc 修复提交描述的两类转码行为，可以分别考察这两个条件。〔3〕
 
-1. `getopt` 解析命令行参数，发现参数有误，选出对应的报错模板。
-2. `gettext` 从语言包里查找译文，按需要转换编码。
-3. `fprintf` 解析译文里的占位符，填入程序名、出错的参数等信息。
+| 条件                 | 转码可能造成的变化                | 对格式解析的影响                 |
+| -------------------- | --------------------------------- | -------------------------------- |
+| 字符串在预期位置结束 | 末尾的空字符经编码后不再是零字节  | 解析器可能继续读取译文以外的内存 |
+| 格式指令与实参匹配   | 转换结果出现原文中没有的 `%` 字节 | 后续字节可能被解释为新的格式指令 |
 
-### 转码后丢了结束符
+以 UTF-7 为例。根据 RFC 2152 的编码规则，字符 `U+0000` 可以表示为 `+AAA-`。解码后仍然是原来的字符。但 C 字符串依靠值为 `0x00` 的字节表示结束，`+AAA-` 的五个字节中没有一个是零。〔4〕
 
-C 字符串以空字节 `\0` 结尾。比如内存里依次存着 `41 00 42`，按 C 字符串读取时，读到 `00` 就停了，所以只会得到 `A`。
+**字符可以无损还原，字符串的边界却可能已经丢失。** 在转换结果末尾补写零字节，可以解决第一类问题。第二类问题发生在字符串内部，即使结束位置完全正确，格式化器仍可能按改变后的指令读取参数。
 
-在 [Wakefield 的实验](https://wakefield.co/research/glibc-local-privilege-escalation)里，`gettext` 把德语译文转成了 UTF-7，连句末的 `\0` 也一起转了。
+这两种情况的危害取决于解析模板时的进程权限。以 `su` 为例，当可执行文件归 root 所有且 setuid 位生效时，内核在执行文件时就把进程的有效用户 ID 设为 `0`。即使参数解析在身份验证前就失败了，程序仍可能以 root 权限输出错误提示。〔5〕
 
-| 原来的内容         | 转码时输出的内容       |
-| ------------------ | ---------------------- |
-| `Ungültige Option` | `Ung+APw-ltige Option` |
-| 句末的 `\0`        | `+AA`                  |
+glibc 公告将受影响的上游版本列为 2.2 至 2.44。攻击者需要能影响目标系统上的进程环境，并在本机执行相应的 setuid 程序。〔1〕
 
-`+APw-` 是 `ü` 的 UTF-7 表示。关键在最后一行，`+AA` 对应的三个字节是 `2b 41 41`，里面没有 `00`。即使转码器把剩余内容输出完，得到完整的 `+AAA-`，也没有空字节。
+## 3. 编码选择权的限制与验证
 
-存放译文的那块内存，之前恰好存过研究人员做的数字标记。`fprintf` 没读到结束符，把后面残留的数字也打印了出来。开头那行输出里，**`+AA` 来自转码，数字来自越界读取。**
+在 `AT_SECURE` 标识的安全执行模式下，glibc 对 `OUTPUT_CHARSET` 做了两处处理。〔3〕
 
-### 译文还是一段格式字符串
+- **进程启动时**，动态加载器按 `sysdeps/generic/unsecvars.h` 中的清单移除继承来的 `OUTPUT_CHARSET`。
+- **查询译文时**，`intl/dcigettext.c` 中的 `get_output_charset` 改用 `__libc_secure_getenv`。即便程序启动后重新设置了这个变量，安全执行模式下仍然读到 `NULL`。
 
-我们拿同一句文案，换个位置打印。
+检查启动环境只能验证第一处修改。上游测试进一步在进程内重新设置该变量，观察译文是否随之改变。
 
-```c
-fprintf(stderr, "%s", "已删除 %d 个文件"); // 已删除 %d 个文件
-fprintf(stderr, "已删除 %d 个文件", 3);    // 已删除 3 个文件
-```
+上游回归测试选用了一个不含占位符的单词 `cheese`，德语译文为 `Käse`。语言环境和译文都使用 UTF-8。由于 `ä` 无法用 ASCII 直接表示，比较输出字节就能判断编码设置是否生效。〔6〕
 
-第一行把文案当普通文本输出。第二行把它放在 `fprintf` 的第二个参数里，`%d` 就成了占位符，告诉函数接下来要取一个整数。
+| 测试条件                                 | 上游测试要求的结果                                   |
+| ---------------------------------------- | ---------------------------------------------------- |
+| 普通进程要求输出 ASCII，并允许近似转换   | 译文仅包含 ASCII 字节，且不同于英文原文和 UTF-8 译文 |
+| 以 setgid 方式重新启动，进入安全执行模式 | 通过 `getenv` 查不到继承的 `OUTPUT_CHARSET`          |
+| 在安全执行模式下重新设置该变量           | `gettext` 仍然返回 UTF-8 的 `Käse`                   |
 
-`su` 的报错用的是第二种写法。**越界读到的内容也成了格式字符串的一部分。** 一旦多出占位符，`fprintf` 就会尝试读取调用方没传的参数。研究人员最终利用这个问题，在 `su` 提示输入密码前取得了 root 权限。
+我认为，第一组对照是理解补丁的关键。如果保留启动清理逻辑，再让 `gettext` 对所有进程都忽略该变量，后两组检查依然可以通过，普通程序却失去了原有功能。
 
-## glibc 的两处修复
+由此可以把补丁的目标表述为一个可检验的条件。**在安全执行模式下，固定语言环境、消息和语言包，仅改变 `OUTPUT_CHARSET`，`gettext` 返回的字节序列应保持不变。** 检验这个条件不需要调用 `fprintf`，也不需要在样例中加入占位符。它的成立并不意味着所有字符集转换都能保留格式语义。
 
-修复前，普通用户可以通过环境变量 `OUTPUT_CHARSET` 决定特权进程用什么编码输出译文。
+## 4. 部署观察与证据范围
 
-只在转码后补一个 `\0`，能解决上面提到的越界读取。但有些编码转换还可能产生原文里没有的 `%` 字节，改变格式字符串的含义。所以 [glibc 的补丁](https://github.com/bminor/glibc/commit/360590d3b2339f1418e82806c334a3dffc7313e7)选择在[安全执行模式](https://man7.org/linux/man-pages/man3/getenv.3.html)下，直接忽略调用者指定的输出编码。
+在一台 Debian 13 主机上，我按 Debian 安全公告 DSA-6693-1 核对了 `libc6`。已安装版本为 `2.41-12+deb13u6`，与该分支的修复版本一致。〔7〕
 
-1. **启动时清理。** 在 `sysdeps/generic/unsecvars.h` 里把 `OUTPUT_CHARSET` 加入清理列表，由动态加载器移除。
-2. **取值时再判断。** 程序启动后还可以调用 `setenv` 把变量设回来。`intl/dcigettext.c` 里的 `get_output_charset` 改用 `__libc_secure_getenv`，在安全执行模式下读到的始终是 `NULL`。
+我又通过 `/proc/<pid>/maps` 核对了进程的文件映射。新启动的 Shell 加载的 `libc.so.6` 与磁盘上的新版文件具有相同的 inode，Nginx 主进程仍映射着标记为 `(deleted)` 的旧文件。系统重启后，Nginx 主进程的库文件映射也与新版一致。〔5〕
 
-```diff
-- const char *value = getenv ("OUTPUT_CHARSET");
-+ const char *value = __libc_secure_getenv ("OUTPUT_CHARSET");
-```
+包版本说明系统安装了哪一版库，文件映射说明具体进程正在使用哪份文件。两项证据都不能单独证明进程具备该漏洞的利用条件。此次核查未在主机上执行提权实验。
 
-[上游回归测试](https://github.com/bminor/glibc/commit/1f8c1acf541900086c021a7f8d885a2545f1d637)用的是 `cheese` 的德语译文 `Käse`。其中的 `ä` 用 ASCII 表示不了，正好可以用来判断转码有没有生效。普通程序指定 ASCII 并允许近似转换，得到的全是 ASCII 字符。安全执行模式下，即使重新设置了这个变量，拿到的仍然是 UTF-8 的 `Käse`。
+## 5. 结论与接口设计建议
 
-## 确认补丁是否生效
+对于新设计的国际化接口，我倾向于把输出转码推迟到格式化完成之后。以第一节的报错为例，程序先用固定的内部编码解析模板，填入文件名和行号，再将完整消息转换为终端需要的编码。输出层按明确的字节长度写出结果，后续不再把它当作模板解析。
 
-Debian 和 Ubuntu 会把安全补丁合到各自维护的版本里。比如 [Debian 12](https://security-tracker.debian.org/tracker/CVE-2026-136270) 的 `2.36-9+deb12u14` 受影响，`2.36-9+deb12u15` 已修复，光看 `2.36` 分不出来。
+这种设计把编码选择的影响限制在最终文本上。此时即使转码产生新的 `%` 字节，行号和文件名也已经读取完毕，不会再被重新解释。
 
-```bash
-cat /etc/os-release
-dpkg-query -W -f='${binary:Package}\t${Status}\t${Version}\n' libc6
-```
+这一方案无法仅靠修改 `gettext` 实现。它接收消息标识，却拿不到调用方稍后传给 `fprintf` 的行号和文件名。要调整处理顺序，调用方也得修改代码。对于 glibc 这样已有大量调用方的基础库，我更赞同上游的取舍，即保留现有接口，仅在安全执行模式下忽略 `OUTPUT_CHARSET`。
 
-确认安装状态为 `install ok installed`，再按系统版本核对完整包版本。下表列的是各分支首次修复这个漏洞的版本。
+## 参考文献
 
-| 发行版                                                              | 修复版本           |
-| ------------------------------------------------------------------- | ------------------ |
-| [Debian 12](https://security-tracker.debian.org/tracker/DLA-4975-1) | `2.36-9+deb12u15`  |
-| [Debian 13](https://security-tracker.debian.org/tracker/DSA-6693-1) | `2.41-12+deb13u6`  |
-| [Ubuntu 22.04 LTS](https://ubuntu.com/security/notices/USN-9730-1)  | `2.35-0ubuntu3.19` |
-| [Ubuntu 24.04 LTS](https://ubuntu.com/security/notices/USN-9730-1)  | `2.39-0ubuntu8.13` |
-| [Ubuntu 26.04 LTS](https://ubuntu.com/security/notices/USN-9730-1)  | `2.43-2ubuntu2.8`  |
-| [Ubuntu 26.10](https://ubuntu.com/security/notices/USN-9730-1)      | `2.44-1ubuntu2.2`  |
+〔1〕GNU C Library. `GLIBC-SA-2026-0033`，CVE-2026-136270，2026-12-08。
 
-低于表中对应版本时，用系统的包管理器安装安全更新。如果容器里的 `libc6` 也受影响，还要更新镜像并替换旧容器。
+〔2〕GNU gettext Manual. 第 4 章、第 10 章 `msgfmt --check-format`、第 11.2.4 节输出字符集转换。
 
-这次我在 Debian 13 上查到，`libc6` 已经升级，新启动的 Shell 加载的是新库，之前启动的 Nginx 主进程却还在用旧库。所以查完包版本，我又核对了[哪些进程仍在使用旧库](https://manpages.debian.org/bookworm/debian-goodies/checkrestart.8.en.html)。重启后再看，Nginx 加载的库文件和磁盘上的新版 `libc6` 就对上了。
+〔3〕GNU C Library. `intl: Ignore OUTPUT_CHARSET in AT_SECURE programs`，提交 `360590d3b233`。
+
+〔4〕Goldsmith D, Davis M. RFC 2152, UTF-7, A Mail-Safe Transformation Format of Unicode，1997 年 5 月，UTF-7 Definition，Rule 2。
+
+〔5〕Linux man-pages. `execve(2)`、`getenv(3)`、`printf(3)`、`proc_pid_maps(5)`。
+
+〔6〕GNU C Library. `intl: Add test for OUTPUT_CHARSET in AT_SECURE programs`，提交 `1f8c1acf5419`，`intl/tst-gettext-output-charset-secure.c`。
+
+〔7〕Debian Security Team. `DSA-6693-1`，glibc 安全更新。
